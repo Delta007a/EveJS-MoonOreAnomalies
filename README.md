@@ -1,4 +1,4 @@
-# MoonOreAnomalies 0.5.11
+# MoonOreAnomalies 0.5.13
 
 Adds verified EveJS 261126.2 support. Transient naming checks the client build, the native login builder and both scanner hooks.
 
@@ -42,7 +42,7 @@ The maintainer confirmed the four updated mods work together in-game on EveJS 26
 
 ## Install and update
 
-Download `EveJS-MoonOreAnomalies-0.5.11.zip` from [Releases](https://github.com/Delta007a/EveJS-MoonOreAnomalies/releases/latest). Open Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. Release ZIPs contain `loader.js.disabled` and start disabled. Configuration changes require a Game server restart; transient client features require a fresh client connection.
+Open `EveJS-MoonOreAnomalies-0.5.13.zip` with Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. The ZIP contains `loader.js.disabled` and starts disabled. Configuration changes require a Game server restart and transient client features require a fresh client connection.
 
 The package contains no personal `settings.json`, `.env`, runtime database or client archive. Launcher carries forward package-local files declared by the settings schema. Back up personal configuration before updating or removing a mod. For legacy customized source installations, transfer settings to the documented JSON configuration before updating; source files are replaced by updates.
 
@@ -64,9 +64,9 @@ Settings are stored in `mods/moonOreAnomalies/settings.json`. Precedence: nonemp
 
 These describe native ore rarity families, not current market ISK value. Persistent template names and instance identities are retained to avoid content revision/instance churn. `client/names.json` defines presentation labels.
 
-Launcher runs a read-only preflight for Moon gameplay. The transient name payload validates the server's login builder and scanner hooks for client builds 3396210 and 3724492. It checks five native method fingerprints before installing the client wrappers. When this integration is unavailable, Moon gameplay uses the native donor labels.
+Launcher runs a read-only preflight for Moon gameplay. The transient name payload validates the server's login builder and scanner hooks for client builds 3396210 and 3724492. It checks five native method fingerprints before installing the client wrappers. A connection receives private name IDs only after confirming the installation during login. The scanner retains the name ID when it reconstructs an anomaly without its dungeon ID.
 
-Moon adds its payload at the EveJS login call site and can coexist with fitting simulation in either preload order. Client hooks retire on disconnect/character change; reconnect installs a fresh session. Diagnostics distinguish `LOGIN_WRAPPER_READY`, `LOGIN_PAYLOAD_READY`, `MOON_NAMES:DELIVERED`, readiness and unsupported delivery.
+Moon adds its payload at the EveJS login call site and can coexist with fitting simulation in either preload order. The hooks belong to the connection and retire on disconnect. Reconnect replaces the previous adapter. `MOON_NAMES:DELIVERED` records payload execution and `MOON_NAMES:READY:build=...` records the verified installation. The server logs `CLIENT_READY` after receiving that confirmation.
 
 ## Safe removal
 

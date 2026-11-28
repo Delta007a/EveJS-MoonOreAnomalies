@@ -18,7 +18,9 @@ class NamePatch(object):
         fn = getattr(cls, name)
         fn = getattr(fn, 'im_func', fn)
         code = getattr(fn, 'func_code', getattr(fn, '__code__', None))
-        if code is None or hashlib.sha256(code.co_code).hexdigest() != expected:
+        actual = hashlib.sha256(code.co_code).hexdigest() if code is not None else 'missing'
+        if actual != expected:
+            print('MOON_NAMES:FINGERPRINT_MISMATCH:%s:%s' % (name, actual))
             raise ValueError('Unsupported Moon name seam: ' + name)
         return fn
 
@@ -84,61 +86,47 @@ class NamePatch(object):
 
 def start(names, context, expected_build):
     import __builtin__ as builtins
-    import uthread
-    import blue
     build = int(getattr(context.get('boot', getattr(builtins, 'boot', None)), 'build', 0))
     print('MOON_NAMES:DELIVERED:build=%s' % build)
     key = '_evejs_moon_transient_names'
     old = getattr(builtins, key, None)
     if old is not None:
         old.OnDisconnect()
+    if build != expected_build:
+        print('MOON_NAMES:UNSUPPORTED_BUILD')
+        return
+    manager = context.get('sm') or getattr(builtins, 'sm', None)
+    if manager is None:
+        print('MOON_NAMES:UNAVAILABLE:ServiceManager')
+        return
+
     class Owner(object):
         patch = None
-        active = True
-        manager = None
-        character = None
+
         def OnDisconnect(self, *args):
-            self.active = False
             if self.patch:
                 self.patch.dispose()
                 self.patch = None
-            if self.manager:
-                for event in ('OnDisconnect', 'OnSessionChanged'):
-                    try:
-                        self.manager.UnregisterForNotifyEvent(self, event)
-                    except Exception:
-                        pass
-                self.manager = None
-        def OnSessionChanged(self, *args):
-            session = context.get('session', getattr(builtins, 'session', None))
-            if getattr(session, 'charid', None) != self.character:
-                self.OnDisconnect()
-        def run(self):
             try:
-                if build != expected_build:
-                    print('MOON_NAMES:UNSUPPORTED_BUILD')
-                    return
-                for attempt in range(240):
-                    if not self.active or getattr(builtins, key, None) is not self:
-                        return
-                    session = context.get('session', getattr(builtins, 'session', None))
-                    manager = context.get('sm', getattr(builtins, 'sm', None))
-                    if manager is not None and getattr(session, 'charid', None):
-                        from sensorsuite.overlay.scannablesitedata import ScannableSiteData
-                        from eve.client.script.parklife.scanSvc import ScanSvc
-                        from sensorsuite.overlay.anomalies import AnomalyBracket
-                        self.patch = NamePatch(ScannableSiteData, names, ScanSvc, AnomalyBracket)
-                        self.patch.install()
-                        self.character = session.charid
-                        self.manager = manager
-                        for event in ('OnDisconnect', 'OnSessionChanged'):
-                            manager.RegisterForNotifyEvent(self, event)
-                        print('MOON_NAMES:READY')
-                        return
-                    blue.pyos.synchro.SleepWallclock(500)
-            except Exception as error:
-                self.OnDisconnect()
-                print('MOON_NAMES:UNAVAILABLE:%s' % type(error).__name__)
+                manager.UnregisterForNotifyEvent(self, 'OnDisconnect')
+            except Exception:
+                pass
+            if getattr(builtins, key, None) is self:
+                delattr(builtins, key)
+
     owner = Owner()
-    setattr(builtins, key, owner)
-    uthread.new(owner.run)
+    try:
+        # These are class hooks. Install before the first scanner state and
+        # echo the outcome while the native handshake still captures stdout.
+        from sensorsuite.overlay.scannablesitedata import ScannableSiteData
+        from eve.client.script.parklife.scanSvc import ScanSvc
+        from sensorsuite.overlay.anomalies import AnomalyBracket
+        owner.patch = NamePatch(ScannableSiteData, names, ScanSvc, AnomalyBracket)
+        owner.patch.install()
+        manager.RegisterForNotifyEvent(owner, 'OnDisconnect')
+        setattr(builtins, key, owner)
+    except Exception as error:
+        owner.OnDisconnect()
+        print('MOON_NAMES:UNAVAILABLE:%s' % type(error).__name__)
+        return
+    print('MOON_NAMES:READY:build=%s' % build)

@@ -16,21 +16,21 @@ const sourceTransforms = require("./lib/sourceTransforms");
 const viability = require("./lib/viability");
 const snapshots = require("./data/moonOreTemplates.v1.json");
 
-const MOD_VERSION = "0.5.11";
+const MOD_VERSION = "0.5.13";
 // Advancing the loader release must not rotate accepted Moon instances.
 // This revision is embedded in populationHints and therefore in templateContentHash.
 const TEMPLATE_CONTENT_REVISION = "0.2.0";
 const MOD_DIR = __dirname;
 const INSTALL_MARKER = Symbol.for("evejs.moonOreAnomalies.install");
 const API_MARKER = Symbol.for(API_SYMBOL);
+const LOAD_RESOLVED = Symbol.for("evejs.mods.loadResolvedFilename.v1");
 const LOG_PREFIX = "[moonOreAnomalies]";
 
 function log(message) {
   console.log(`${LOG_PREFIX} ${message}`);
 }
 
-// Resolution still uses Node's parent-aware resolver on every call. Only
-// successful filesystem identities are memoized; failed probes remain retryable.
+// Only successful filesystem identities are memoized; failed probes remain retryable.
 // Do not reject by basename: symlinks/packages can alias an exact owned target.
 function createCanonicalCache(canonicalize, options = {}) {
   const identities = new Map();
@@ -80,6 +80,9 @@ function install(options = {}) {
   );
   const canonicalizeResolved = createCanonicalCache(viability.canonicalize);
   const previousLoad = Module._load;
+  const previousResolved = previousLoad[LOAD_RESOLVED];
+  // An adjacent participating hook can use the same resolved filename.
+  const reuseResolution = previousResolved?.owner === previousLoad;
   const restorers = [];
   const transformedFiles = new Set();
   const installedTargets = new Set();
@@ -150,18 +153,13 @@ function install(options = {}) {
     return result;
   }
 
-  function hookedLoad(request, parent, isMain) {
-    if (Module.isBuiltin(request)) return previousLoad.apply(this, arguments);
-    let resolved;
-    try {
-      resolved = Module._resolveFilename(request, parent, isMain);
-    } catch (_) {
-      return previousLoad.apply(this, arguments);
-    }
-    const match = typeof resolved === "string"
-      ? canonicalTargets.get(canonicalizeResolved(resolved))
-      : null;
-    if (!match) return previousLoad.apply(this, arguments);
+  function forwardLoad(resolved, args) {
+    return reuseResolution ? previousResolved.load.call(this, resolved, args) : previousLoad.apply(this, args);
+  }
+
+  function loadResolved(resolved, args) {
+    const match = !rollingBack && canonicalTargets.get(canonicalizeResolved(resolved));
+    if (!match) return forwardLoad.call(this, resolved, args);
 
     try {
       const { name, target } = match;
@@ -175,9 +173,9 @@ function install(options = {}) {
         transformedFiles.add(target.filename);
         // Re-read at compile time so the transform always receives the current
         // incoming file. Its semantic seam checks decide whether composition is safe.
-        return sourceTransforms.loadTransformed(target.filename, parent, rules.siteIDBases, null, name);
+        return sourceTransforms.loadTransformed(target.filename, args[1], rules.siteIDBases, null, name);
       }
-      const exported = previousLoad.apply(this, arguments);
+      const exported = forwardLoad.call(this, resolved, args);
       return target.kind === "overlay" ? installExportOverlay(name, exported) : exported;
     } catch (error) {
       rollback(error);
@@ -185,6 +183,20 @@ function install(options = {}) {
     }
   }
 
+  function hookedLoad(request, parent, isMain) {
+    if (Module.isBuiltin(request)) return previousLoad.apply(this, arguments);
+    let resolved;
+    try {
+      resolved = Module._resolveFilename(request, parent, isMain);
+    } catch (_) {
+      return previousLoad.apply(this, arguments);
+    }
+    return typeof resolved === "string"
+      ? loadResolved.call(this, resolved, arguments)
+      : previousLoad.apply(this, arguments);
+  }
+
+  Object.defineProperty(hookedLoad, LOAD_RESOLVED, { value: { owner: hookedLoad, load: loadResolved } });
   globalThis[API_MARKER] = api;
   Module._load = hookedLoad;
   state = {
