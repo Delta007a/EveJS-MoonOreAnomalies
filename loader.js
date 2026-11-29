@@ -230,7 +230,10 @@ function install(options = {}) {
     log(
       `v${MOD_VERSION} armed for ${Object.keys(rules.families).length} families; ` +
       `${viable.siteIDReport.checkedMoonSiteIDs} site IDs collision-checked across ` +
-      `${viable.siteIDReport.solarSystemCount} systems`,
+      `${viable.siteIDReport.solarSystemCount} systems` +
+      ((viable.siteIDReport.pinnedSystems || []).length > 0
+        ? `; pinned: ${viable.siteIDReport.pinnedSystems.join(", ")}`
+        : ""),
     );
   } else {
     log(`v${MOD_VERSION} retirement-only mode armed; keep the loader enabled until retirement success is logged`);
