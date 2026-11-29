@@ -8,6 +8,8 @@ const VERBOSE_KEY = "EVEJS_MOON_ORE_ANOMALIES_VERBOSE";
 const DEFAULTS = Object.freeze({ spawnChanceMultiplier: 1, maxSitesPerSystem: 0, respawnDelayMinutes: 0 });
 const NUMERIC_KEYS = Object.freeze({spawnChanceMultiplier:"EVEJS_MOON_SPAWN_CHANCE_MULTIPLIER",
   maxSitesPerSystem:"EVEJS_MOON_MAX_SITES_PER_SYSTEM",respawnDelayMinutes:"EVEJS_MOON_RESPAWN_DELAY_MINUTES"});
+const PINS_FILENAME = "moonOreAnomaliesPins.json";
+const MAX_PINNED_SITE_COUNT = 10;
 
 function readEnvFile(file) {
   try {
@@ -40,6 +42,60 @@ function readSettings(modDir) {
   return value;
 }
 
+function loadPins(runtimeRoot, rules, { create = false } = {}) {
+  const file = path.join(runtimeRoot, "config", PINS_FILENAME);
+  let raw;
+  try {
+    raw = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    if (!create) return {};
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    try {
+      fs.writeFileSync(file, "{}\n", { encoding: "utf8", flag: "wx" });
+      return {};
+    } catch (writeError) {
+      if (writeError.code !== "EEXIST") throw writeError;
+      raw = fs.readFileSync(file, "utf8");
+    }
+  }
+  const invalid = (reason) => new Error(`MOON_PINNED_SYSTEM_INVALID:${file}: ${reason}`);
+  let input;
+  try {
+    input = JSON.parse(raw.replace(/^\uFEFF/, ""));
+  } catch (error) {
+    throw invalid(error.message);
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw invalid("expected an object keyed by Moon family");
+  }
+  const pins = {};
+  for (const [family, entries] of Object.entries(input)) {
+    if (!Object.hasOwn(rules.families, family)) throw invalid(`unknown Moon family ${family}`);
+    if (!Array.isArray(entries)) throw invalid(`${family}: expected an array of pins`);
+    const seen = new Set();
+    pins[family] = entries.map((entry, index) => {
+      const label = `${family}[${index}]`;
+      const record = entry && typeof entry === "object" && !Array.isArray(entry);
+      const systemID = record ? entry.systemID : entry;
+      const count = record ? entry.count : undefined;
+      if (record && Object.keys(entry).some(key => key !== "systemID" && key !== "count")) {
+        throw invalid(`${label}: only systemID and count are allowed`);
+      }
+      if (!Number.isSafeInteger(systemID) || systemID <= 0) {
+        throw invalid(`${label}: expected a positive integer solarSystemID`);
+      }
+      if (count !== undefined && (!Number.isSafeInteger(count) || count < 1 || count > MAX_PINNED_SITE_COUNT)) {
+        throw invalid(`${label}: count must be an integer from 1 to ${MAX_PINNED_SITE_COUNT}`);
+      }
+      if (seen.has(systemID)) throw invalid(`${label}: system ${systemID} is listed twice`);
+      seen.add(systemID);
+      return { systemID, count };
+    });
+  }
+  return pins;
+}
+
 function load(modDir, environment = process.env) {
   const fileValues = readEnvFile(path.join(modDir, ".env"));
   const settings = readSettings(modDir);
@@ -66,4 +122,4 @@ function load(modDir, environment = process.env) {
   });
 }
 
-module.exports = { DEFAULTS, NUMERIC_KEYS, ENABLE_KEY, VERBOSE_KEY, load, readBoolean, readEnvFile, readSettings };
+module.exports = { DEFAULTS, NUMERIC_KEYS, ENABLE_KEY, VERBOSE_KEY, load, loadPins, readBoolean, readEnvFile, readSettings };

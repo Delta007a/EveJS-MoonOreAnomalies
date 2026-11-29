@@ -1,6 +1,7 @@
 # Local preferences and secrets
 .env
 settings.json
+moonOreAnomaliesPins.json
 *.log
 *.tmp
 node_modules/

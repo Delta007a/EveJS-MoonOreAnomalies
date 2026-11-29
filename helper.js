@@ -7,7 +7,13 @@ function execute(request){
   try{
     const root=path.resolve(request.runtime.evejsRoot),mod=__dirname;
     if(request.runtime.backend!=='native')throw Error('Native runtime required');
-    require('./lib/viability').run(root,{enabled:require('./config').load(mod).enabled,rules:require('./data/moonOreSiteRules.json')});
+    const config = require('./config');
+    const { enabled } = config.load(mod);
+    const loaded = require('./lib/moonRules').load(mod);
+    if (!loaded.ok) throw Error(`MOON_RULES_INVALID:${loaded.problems.join(";")}`);
+    const { rules } = loaded;
+    const pins = enabled ? config.loadPins(root, rules) : {};
+    require('./lib/viability').run(root, { enabled, rules, pins });
     const build = require('./lib/transientNames').getClientBuild(root);
     message += build === null
       ? ' Transient names unavailable for this client or server contract.'
