@@ -22,8 +22,8 @@ Launcher **Mods > MoonOreAnomalies > Configure** exposes the enable switch, verb
 
 | Setting | Public default | Meaning |
 | --- | --- | --- |
-| Moon spawn chance multiplier | 1 | Multiplies each existing family/security-band probability; 0 blocks new supply, 0.5 halves the chance, values above 1 increase it (clamped to 100%). |
-| Maximum Moon anomalies per system | 0 | 0 keeps the previous uncapped distribution; 1–5 limits new Moon supply across all five families. |
+| Moon spawn chance multiplier | 1 | Multiplies the spawn chance for unpinned sites. A value of 0 stops new unpinned sites, 0.5 halves the chance, and values above 1 increase it up to 100%. |
+| Maximum Moon anomalies per system | 0 | A value of 0 leaves supply uncapped. A value from 1 to 5 caps new unpinned supply after reserving one seat for each pinned family. |
 | Mined-out respawn delay, minutes | 0 | 0 uses the next native rotation after grid teardown. A positive value starts at detected full depletion; replacement also waits for the old grid to empty. |
 
 These are per-installation settings in `settings.json`. The public ZIP contains disabled/quiet defaults and no personal preset. Nonempty process environment still wins over JSON, legacy `.env`, then defaults. `.env.example` lists the three new variables. Settings changes require the normal Game server restart.
@@ -32,11 +32,9 @@ Density decisions and the cap are deterministic for a system/family. Lowering th
 
 Fully depleted owned Moon sites now enter the native `completed/depleted` lifecycle. Partial, unrecorded and unknown rock states never count as exhausted. The mod reuses native rock descriptors, persistence checks, occupied-grid teardown and the durable scheduler. Persistent template and site identities are retained. An already-empty site is detected when its scene is next materialized/ticked.
 
-The new depletion/cooldown hooks validate against reviewed EveJS sources from 0.12.9 through 261126.2; the manifest retains its prior advertised versions. Legacy 0.12.8 predates the native all-rock depletion handler and retains its previous creation/gameplay behavior, with an explicit loader diagnostic that automatic mined-out completion is unavailable there. It is not newly certified for this feature.
-
 Targeted offline checks: all five families at delays 0 and 15 minutes, reload preserving deadlines, partial/unknown rock states, foreign-site guards, occupied-grid hold, native durable rotation and stale jobs; 2000-system probability/cap checks plus 200 systems through the native planner; existing-site preservation; DCB/Solo naming/login composition; official Launcher 1.0.76 settings parser. No GUI or gameplay client was started for those checks.
 
-Supports native EveJS `0.12.8`, `0.12.9`, `261028.1`, `261108.1`, `261115.2`, `261125.3`, `261126.2`. The 261028.1 port was checked with **EveJS Launcher 1.0.76** and EVE client **build 3396210**. The previous 0.5.3 release passed the user’s in-game checks on 2026-10-31; the automated port checks remain separate evidence. Older declared server support is retained, without claiming a new full certification of those versions.
+This branch targets native EveJS `261126.2`.
 
 The maintainer confirmed the four updated mods work together in-game on EveJS 261108.1.
 
@@ -51,6 +49,20 @@ The package contains no personal `settings.json`, `.env`, runtime database or cl
 Adds five Moon Ore anomaly families (R4 through R64) to the native anomaly lifecycle. Creation is **disabled by default**; verbose logging is also **false**. Enable the loader and the Configure creation switch when desired.
 
 Settings are stored in `mods/moonOreAnomalies/settings.json`. Precedence: nonempty process environment, JSON settings, legacy `.env`, disabled/quiet defaults. Examples contain defaults only. Family/ore/probability rules remain in `data/moonOreSiteRules.json`; back up deliberate customizations before update. The reviewed `evejs.ore-anomalies@1.1.0` identity/hash guard remains mandatory and is not a user setting. Unknown computed namespace syntax fails closed; the new Homefront namespaces are reviewed explicitly.
+
+## Pinning Moon Ore families
+
+On the first Game start with Moon spawning enabled, the mod creates an empty `config/moonOreAnomaliesPins.json` under the EveJS root. Edit that file and restart Game to apply pins. It stays outside the mod folder through Launcher updates.
+
+Use one array per family, from `moon_r4` through `moon_r64`. A numeric solar system ID keeps the family's normal slot count. An object can set the count explicitly from 1 to 10. For example, this pins two R64 sites in T-RPFU.
+
+```json
+{
+  "moon_r64": [{ "systemID": 30003715, "count": 2 }]
+}
+```
+
+Each pinned family bypasses the regular spawn chance and cap and takes one cap seat in that system, regardless of its site count. Unpinned families can use the remaining seats. Active sites retain their ore, and replacements follow the configured respawn delay. The family's security bands still apply. Pochven and private void systems are excluded.
 
 ## Names in the anomaly list, Probe Scanner and space
 

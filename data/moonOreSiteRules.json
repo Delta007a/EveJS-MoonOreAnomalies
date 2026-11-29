@@ -19,15 +19,7 @@
     "",
     "THE PROBABILITIES BELOW ARE NOT RESEARCHED VALUES. They are deliberately generous:",
     "this is tuned for solo/small-group progression, not retail scarcity. Retuning them",
-    "is a data edit and needs no source change.",
-    "",
-    "Pinning: a family may list `pinnedSystemIDs` (solarSystemIDs). A pinned",
-    "family always spawns in those systems, skipping the chance roll, the chance multiplier",
-    "and the per-system cap. The system must be in one of the family's securityBands and",
-    "outside Pochven, or the mod refuses to load and names the bad pin.",
-    "An entry may be { \"systemID\": id, \"count\": n } (n = 1..10) to plan n sites of that",
-    "family in that system only; a bare ID keeps the family's normal slot count.",
-    "Current pins: moon_r64 x2 -> 30004058 FQ9W-C (Cloud Ring, nullsec)."
+    "is a data edit and needs no source change."
   ],
   "regionOverrides": {
     "10000070": { "slots": 0, "p": 0 }
@@ -113,7 +105,6 @@
         "lowsec": { "slots": 1, "p": 0.12 },
         "nullsec": { "slots": 1, "p": 0.18 }
       },
-      "pinnedSystemIDs": [{ "systemID": 30004058, "count": 2 }],
       "miningRocks": [
         { "typeID": 45510, "ore": "Xenotime", "count": 4, "quantity": 2000 },
         { "typeID": 45511, "ore": "Monazite", "count": 4, "quantity": 2000 },

@@ -64,13 +64,18 @@ function install(options = {}) {
     : moonRules.load(MOD_DIR);
   if (!loadedRules.ok) throw new Error(`MOON_RULES_INVALID:${loadedRules.problems.join(";")}`);
   const rules = loadedRules.rules;
+  // An explicit system list is used by offline fixture loaders.
+  const pins = config.enabled && !Array.isArray(options.systemIDs)
+    ? configModule.loadPins(runtimeRoot, rules, { create: true })
+    : {};
   const viable = viability.run(runtimeRoot, {
     enabled: config.enabled,
     environment: options.environment || process.env,
     rules,
+    pins,
     systemIDs: options.systemIDs,
   });
-  const api = createRuntimeApi({ enabled: config.enabled, rules, version: MOD_VERSION,
+  const api = createRuntimeApi({ enabled: config.enabled, rules, pins, version: MOD_VERSION,
     settings: config,
     templateIDs: Object.fromEntries(Object.entries(snapshots.templatesByFamily)
       .map(([family, row]) => [family, row.templateID])),
