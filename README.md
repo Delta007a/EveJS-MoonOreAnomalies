@@ -1,4 +1,4 @@
-# MoonOreAnomalies 0.5.13
+# MoonOreAnomalies 0.6.0
 
 Adds verified EveJS 261126.2 support. Transient naming checks the client build, the native login builder and both scanner hooks.
 
@@ -40,7 +40,7 @@ The maintainer confirmed the four updated mods work together in-game on EveJS 26
 
 ## Install and update
 
-Open `EveJS-MoonOreAnomalies-0.5.13.zip` with Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. The ZIP contains `loader.js.disabled` and starts disabled. Configuration changes require a Game server restart and transient client features require a fresh client connection.
+Open `EveJS-MoonOreAnomalies-0.6.0.zip` with Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. The ZIP contains `loader.js.disabled` and starts disabled. Configuration changes require a Game server restart and transient client features require a fresh client connection.
 
 The package contains no personal `settings.json`, `.env`, runtime database or client archive. Launcher carries forward package-local files declared by the settings schema. Back up personal configuration before updating or removing a mod. For legacy customized source installations, transfer settings to the documented JSON configuration before updating; source files are replaced by updates.
 
