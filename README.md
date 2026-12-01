@@ -1,4 +1,4 @@
-# MoonOreAnomalies 0.6.0
+# MoonOreAnomalies 0.6.1
 
 Adds verified EveJS 261126.2 support. Transient naming checks the client build, the native login builder and both scanner hooks.
 
@@ -34,13 +34,13 @@ Fully depleted owned Moon sites now enter the native `completed/depleted` lifecy
 
 Targeted offline checks: all five families at delays 0 and 15 minutes, reload preserving deadlines, partial/unknown rock states, foreign-site guards, occupied-grid hold, native durable rotation and stale jobs; 2000-system probability/cap checks plus 200 systems through the native planner; existing-site preservation; DCB/Solo naming/login composition; official Launcher 1.0.76 settings parser. No GUI or gameplay client was started for those checks.
 
-This branch targets native EveJS `261126.2`.
+Supports native EveJS `261126.2` and `261130.2`.
 
 The maintainer confirmed the four updated mods work together in-game on EveJS 261108.1.
 
 ## Install and update
 
-Open `EveJS-MoonOreAnomalies-0.6.0.zip` with Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. The ZIP contains `loader.js.disabled` and starts disabled. Configuration changes require a Game server restart and transient client features require a fresh client connection.
+Open `EveJS-MoonOreAnomalies-0.6.1.zip` with Launcher **Mods > Add ZIP**, enable the mod and open **Configure**. The ZIP contains `loader.js.disabled` and starts disabled. Configuration changes require a Game server restart and transient client features require a fresh client connection.
 
 The package contains no personal `settings.json`, `.env`, runtime database or client archive. Launcher carries forward package-local files declared by the settings schema. Back up personal configuration before updating or removing a mod. For legacy customized source installations, transfer settings to the documented JSON configuration before updating; source files are replaced by updates.
 

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "moonoreanomalies",
   "displayName": "MoonOreAnomalies",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Server-side Moon Ore anomaly families and dungeon/scanner integration.",
   "kind": "loader",
   "supportedBackends": [
@@ -14,7 +14,8 @@
   "restart": "game_server",
   "compatibility": {
     "evejsVersions": [
-      "261126.2"
+      "261126.2",
+      "261130.2"
     ]
   },
   "settings": {
